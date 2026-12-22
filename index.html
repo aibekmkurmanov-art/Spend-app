@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Spend — Expense Tracker</title>
+  <meta name="description" content="Minimalist local-first monthly expense tracker with automatic fixed costs, simple buckets, and month-to-month trends." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Spend" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="preview-stage">
+    <!-- Shown only on Mac/Desktop browsers -->
+    <div class="preview-chrome" aria-label="Desktop preview controls">
+      <div class="preview-title">
+        <span class="preview-dot" aria-hidden="true"></span>
+        <span>Spend · iPhone Preview</span>
+      </div>
+      <div class="preview-actions">
+        <button type="button" class="preview-toggle" id="preview-data-toggle">Start fresh</button>
+      </div>
+    </div>
+
+    <!-- App viewport (iPhone frame on desktop, fullscreen on mobile/PWA) -->
+    <div class="phone-frame" id="phone-frame">
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <main class="app-scroll" id="app-scroll">
+        <div id="view-root"></div>
+      </main>
+
+      <div class="bottom-fade" aria-hidden="true"></div>
+
+      <!-- Floating Liquid Glass Bottom Navigation -->
+      <nav class="glass-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-tab is-active" data-tab="overview">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="4" />
+            <line x1="7" y1="9" x2="17" y2="9" />
+            <line x1="7" y1="14" x2="12" y2="14" />
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-tab="trends">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="20" x2="6" y2="14" />
+            <line x1="12" y1="20" x2="12" y2="6" />
+            <line x1="18" y1="20" x2="18" y2="10" />
+          </svg>
+          <span>Trends</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-tab="fixed">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span>Fixed</span>
+        </button>
+      </nav>
+
+      <!-- Centered Liquid Glass Food Subcategory Popup (shown only when tapping Food) -->
+      <div class="glass-modal-backdrop" id="food-modal" aria-hidden="true">
+        <div class="glass-modal" role="dialog" aria-modal="true" aria-labelledby="food-modal-title">
+          <div class="modal-header">
+            <div class="modal-title-group">
+              <span class="modal-title-icon" id="food-modal-icon"></span>
+              <div>
+                <h2 class="modal-title" id="food-modal-title">Food</h2>
+                <div class="modal-total tabular" id="food-modal-total">€0.00</div>
+              </div>
+            </div>
+            <button type="button" class="sheet-close" data-close-modal aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="modal-option-list" id="food-modal-options"></div>
+          <button type="button" class="modal-footer-btn" id="food-modal-footer-btn">All Food</button>
+        </div>
+      </div>
+
+      <!-- Monthly Income Sheet -->
+      <div class="sheet-backdrop" id="income-sheet" aria-hidden="true">
+        <div class="glass-sheet" role="dialog" aria-modal="true" aria-labelledby="income-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="income-sheet-title">Monthly income</h2>
+            <button type="button" class="sheet-close" data-close-sheet aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <form id="income-form" novalidate>
+            <div class="amount-field">
+              <span class="amount-currency">€</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="inc-amount"
+                class="amount-input tabular"
+                placeholder="0.00"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="sheet-toggle-row">
+              <div>
+                <div class="sheet-toggle-label">Apply to future months</div>
+                <div class="sheet-toggle-sub">Use this as your default monthly income</div>
+              </div>
+              <button
+                type="button"
+                class="toggle-switch is-on"
+                id="inc-future-toggle"
+                role="switch"
+                aria-checked="true"
+                aria-label="Apply to future months"
+              ></button>
+            </div>
+
+            <div class="sheet-error" id="inc-error" role="alert"></div>
+
+            <div class="sheet-actions">
+              <button type="submit" class="glass-cta sheet-save-btn">
+                <span>Save income</span>
+              </button>
+              <button type="button" class="sheet-delete-btn" id="inc-clear-btn">
+                Clear income
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Add / Edit Variable Expense Sheet -->
+      <div class="sheet-backdrop" id="expense-sheet" aria-hidden="true">
+        <div class="glass-sheet" role="dialog" aria-modal="true" aria-labelledby="expense-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="expense-sheet-title">Add expense</h2>
+            <button type="button" class="sheet-close" data-close-sheet aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <form id="expense-form" novalidate>
+            <div class="amount-field">
+              <span class="amount-currency">€</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="exp-amount"
+                class="amount-input tabular"
+                placeholder="0.00"
+                autocomplete="off"
+              />
+            </div>
+
+            <span class="form-label">Bucket</span>
+            <div class="chip-group" id="exp-bucket-chips"></div>
+
+            <div class="sub-reveal" id="exp-sub-wrap">
+              <div class="sub-reveal-inner">
+                <span class="form-label">Food type</span>
+                <div class="chip-group" id="exp-sub-chips"></div>
+              </div>
+            </div>
+
+            <div class="field-row two-col">
+              <div>
+                <label class="form-label" for="exp-note">Note (optional)</label>
+                <input type="text" id="exp-note" class="text-input" placeholder="e.g. Lidl run" maxlength="60" />
+              </div>
+              <div>
+                <label class="form-label" for="exp-date">Date</label>
+                <input type="date" id="exp-date" class="text-input" min="2027-01-01" />
+              </div>
+            </div>
+
+            <div class="sheet-error" id="exp-error" role="alert"></div>
+
+            <div class="sheet-actions">
+              <button type="submit" class="glass-cta sheet-save-btn" id="exp-save-btn">
+                <span>Save expense</span>
+              </button>
+              <button type="button" class="sheet-delete-btn" id="exp-delete-btn" hidden>
+                Delete expense
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Add / Edit Fixed Cost Sheet -->
+      <div class="sheet-backdrop" id="fixed-sheet" aria-hidden="true">
+        <div class="glass-sheet" role="dialog" aria-modal="true" aria-labelledby="fixed-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="fixed-sheet-title">Add fixed cost</h2>
+            <button type="button" class="sheet-close" data-close-sheet aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <form id="fixed-form" novalidate>
+            <div class="amount-field">
+              <span class="amount-currency">€</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="fx-amount"
+                class="amount-input tabular"
+                placeholder="0.00"
+                autocomplete="off"
+              />
+            </div>
+
+            <span class="form-label">Type</span>
+            <div class="chip-group" id="fx-kind-chips"></div>
+
+            <div class="field-row">
+              <div>
+                <label class="form-label" for="fx-name">Name</label>
+                <input type="text" id="fx-name" class="text-input" placeholder="e.g. Rent, Spotify, Wi-Fi" maxlength="40" />
+              </div>
+            </div>
+
+            <p class="fixed-subtitle" style="margin: -4px 0 14px; font-size: 12.5px;">
+              Automatically recorded on the 1st of every month. Changes apply from this month forward.
+            </p>
+
+            <div class="sheet-error" id="fx-error" role="alert"></div>
+
+            <div class="sheet-actions">
+              <button type="submit" class="glass-cta sheet-save-btn" id="fx-save-btn">
+                <span>Save fixed cost</span>
+              </button>
+              <button type="button" class="sheet-delete-btn" id="fx-delete-btn" hidden>
+                Delete fixed cost
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Global Search Sheet -->
+      <div class="sheet-backdrop" id="search-sheet" aria-hidden="true">
+        <div class="glass-sheet search-sheet" role="dialog" aria-modal="true" aria-labelledby="search-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="search-sheet-title">Search</h2>
+            <button type="button" class="sheet-close" data-close-sheet aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="search-input-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+            </svg>
+            <input
+              type="text"
+              id="search-input"
+              class="search-input"
+              placeholder="Search notes, buckets, bills..."
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="search-summary tabular" id="search-summary"></div>
+          <div class="search-results" id="search-results"></div>
+        </div>
+      </div>
+
+      <!-- Settings & Data Sheet -->
+      <div class="sheet-backdrop" id="settings-sheet" aria-hidden="true">
+        <div class="glass-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-sheet-title">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="settings-sheet-title">Settings &amp; Data</h2>
+            <button type="button" class="sheet-close" data-close-sheet aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Variable Buckets</span>
+            <div class="bucket-manage-list" id="settings-buckets-list"></div>
+            <form class="inline-add" id="add-bucket-form">
+              <input type="text" id="new-bucket-name" class="text-input" placeholder="New bucket (e.g. Transport)" maxlength="24" />
+              <button type="submit" class="glass-cta inline-add-btn"><span>Add</span></button>
+            </form>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Your Data (100% local)</span>
+            <div class="settings-btn-list">
+              <button type="button" class="settings-row-btn" id="btn-export-csv">
+                <span>Export CSV</span>
+                <span class="settings-row-hint">Excel / Numbers</span>
+              </button>
+              <button type="button" class="settings-row-btn" id="btn-export-json">
+                <span>Backup JSON</span>
+                <span class="settings-row-hint">Full backup</span>
+              </button>
+              <button type="button" class="settings-row-btn" id="btn-import-json">
+                <span>Restore Backup</span>
+                <span class="settings-row-hint">Import JSON</span>
+              </button>
+              <input type="file" id="import-file-input" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Demo &amp; Reset</span>
+            <div class="settings-btn-list">
+              <button type="button" class="settings-row-btn" id="btn-load-demo">
+                <span>Load sample data</span>
+                <span class="settings-row-hint">4 months</span>
+              </button>
+              <button type="button" class="settings-row-btn is-danger" id="btn-clear-all">
+                <span>Clear all data</span>
+                <span class="settings-row-hint">Start fresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <span class="form-label">Install on iPhone</span>
+            <div class="install-card">
+              Open this app in <strong>Safari</strong> on your iPhone, tap the <strong>Share</strong> icon, then choose <strong>Add to Home Screen</strong>. It launches fullscreen like a native app, works offline, and stays free forever.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
