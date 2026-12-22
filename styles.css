@@ -1920,9 +1920,9 @@ button {
 /* Amount input */
 .amount-field {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   padding: 16px 12px 20px;
   margin-bottom: 18px;
   border-bottom: 1px solid var(--hairline);
@@ -1933,19 +1933,25 @@ button {
   font-weight: 600;
   color: var(--subtle);
   letter-spacing: -0.03em;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .amount-input {
-  width: 190px;
+  width: 3.6ch;
+  min-width: 2.2ch;
+  max-width: calc(100% - 44px);
   font-size: 48px;
   font-weight: 700;
   letter-spacing: -0.045em;
+  line-height: 1;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--ink);
-  text-align: left;
+  text-align: center;
   padding: 0;
+  field-sizing: content;
 }
 
 .amount-input::placeholder {
@@ -2041,17 +2047,23 @@ button {
 
 .field-row {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-bottom: 18px;
 }
 
+.field-row > div {
+  min-width: 0;
+}
+
 .field-row.two-col {
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 }
 
 .text-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 46px;
   padding: 0 14px;
   border-radius: 14px;
@@ -2061,7 +2073,15 @@ button {
   font-weight: 500;
   color: var(--ink);
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+input[type="date"].text-input {
+  padding: 0 10px;
+  font-size: 14px;
+  text-align: center;
 }
 
 .text-input:focus {

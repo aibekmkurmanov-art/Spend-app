@@ -310,11 +310,21 @@ function openFoodModal() {
   openOverlay(foodModal);
 }
 
+function syncAmountWidth(inputEl) {
+  if (!inputEl) return;
+  const text = inputEl.value || inputEl.placeholder || '0.00';
+  const dots = (text.match(/[.,]/g) || []).length;
+  const others = text.length - dots;
+  const ch = Math.max(2.4, others * 0.96 + dots * 0.4 + 0.25);
+  inputEl.style.width = `${ch}ch`;
+}
+
 /* Monthly Income Sheet */
 function openIncomeSheet() {
   const current = getMonthIncome(ui.state, ui.selectedMonth);
   incomeSheetTitle.textContent = `${formatShortMonth(ui.selectedMonth)} income`;
   incAmountInput.value = current > 0 ? Number(current).toFixed(2) : '';
+  syncAmountWidth(incAmountInput);
   incError.textContent = '';
   ui.incomeApplyFuture = true;
   incFutureToggle.classList.add('is-on');
@@ -374,6 +384,7 @@ function openAddExpenseSheet() {
   expSaveBtn.querySelector('span').textContent = 'Save expense';
   expDeleteBtn.hidden = true;
   expAmountInput.value = '';
+  syncAmountWidth(expAmountInput);
   expNoteInput.value = '';
   expDateInput.value = defaultDateForMonth(ui.selectedMonth);
   expError.textContent = '';
@@ -392,6 +403,7 @@ function openEditExpenseSheet(expense) {
   expSaveBtn.querySelector('span').textContent = 'Update expense';
   expDeleteBtn.hidden = false;
   expAmountInput.value = Number(expense.amount).toFixed(2);
+  syncAmountWidth(expAmountInput);
   expNoteInput.value = expense.note || '';
   expDateInput.value = expense.date || defaultDateForMonth(ui.selectedMonth);
   expError.textContent = '';
@@ -432,6 +444,7 @@ function openAddFixedSheet() {
   fxSaveBtn.querySelector('span').textContent = 'Save fixed cost';
   fxDeleteBtn.hidden = true;
   fxAmountInput.value = '';
+  syncAmountWidth(fxAmountInput);
   fxNameInput.value = '';
   fxError.textContent = '';
   renderFixedKindChips();
@@ -446,6 +459,7 @@ function openEditFixedSheet(tpl) {
   fxSaveBtn.querySelector('span').textContent = 'Update fixed cost';
   fxDeleteBtn.hidden = false;
   fxAmountInput.value = Number(tpl.amount).toFixed(2);
+  syncAmountWidth(fxAmountInput);
   fxNameInput.value = tpl.name || '';
   fxError.textContent = '';
   renderFixedKindChips();
@@ -1314,6 +1328,10 @@ if (previewDataToggle) {
     render();
   });
 }
+
+[expAmountInput, fxAmountInput, incAmountInput].forEach((el) => {
+  el.addEventListener('input', () => syncAmountWidth(el));
+});
 
 // Income form bindings
 incFutureToggle.addEventListener('click', () => {
